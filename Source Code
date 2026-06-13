@@ -1,0 +1,47 @@
+import cv2
+import matplotlib.pyplot as plt
+from fer import FER
+image_path = "group.jpg"  
+img = cv2.imread(image_path)
+
+if img is None:
+    print("❌ Failed to load image. Check path:", image_path)
+else:
+ 
+    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+
+    detector = FER(mtcnn=True)
+
+ 
+    results = detector.detect_emotions(img_rgb)
+
+    if results:
+        print("✅ Detected Faces:", len(results))
+        print("========================")
+        for i, face in enumerate(results, start=1):
+            box = face["box"]  # [x, y, w, h]
+            emotions = face["emotions"]
+            main_exp = max(emotions, key=emotions.get)
+            score = emotions[main_exp] * 100
+
+            # Draw rectangle around face
+            (x, y, w, h) = box
+            cv2.rectangle(img_rgb, (x, y), (x+w, y+h), (0, 255, 0), 2)
+
+            # Put text (Main Expression)
+            text = f"{main_exp} ({score:.1f}%)"
+            cv2.putText(img_rgb, text, (x, y-10),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 0, 0), 2)
+
+            # Print details in console too
+            print(f"Person {i}: {text}")
+            for exp, s in emotions.items():
+                print(f"  {exp:10s}: {s*100:.2f}%")
+            print("------------------------")
+        plt.imshow(img_rgb)
+        plt.axis("off")
+        plt.title("Detected Emotions")
+        plt.show()
+
+    else:
+        print("❌ No face detected in the image.")
